@@ -690,7 +690,7 @@ for(const [k,n,base] of [['explorador','Explorador','arquera'],['milicia','Milic
  const {hp,atk,hit,spd,eat}=C[base];extra(k,'person',n,{hp,atk,hit,spd,eat,worker:1,value:null,d:'Trabaja y protege la aldea.'})
 }
 const weights=str=>Object.fromEntries(str.split(' ').map(k=>[k,1]))
-const ideaAzar=()=> 'idea_'+RS[ri(0,RS.length-1)].id
+const ideaAzar=()=>{const unk=RS.filter(r=>!S.known[r.id]),pool=unk.length?unk:RS;return 'idea_'+pool[ri(0,pool.length-1)].id}
 for(const [k,n,pool] of [
  ['catacumbas','Catacumbas','esqueleto duende lobo baba cofre rata'],
  ['cementerio','Cementerio','hueso suelo esqueleto cofre cadaver catacumbas'],
@@ -745,7 +745,6 @@ const inText=r=>Object.entries(r.in).map(([k,n])=>(n>1?n+'× ':'')+(k==='@w'?ico
 const OLD_PACKS=[
  {id:'comienzos',n:'Comienzos',cost:3,count:3,pc:'#e0794f',tbl:{arbol:16,roca:14,arbusto:14,madera:12,piedra:12,baya:12,rama:8,fibra:7,aldeano:5}},
  {id:'cosecha',n:'Cosecha',cost:5,count:3,pc:'#5c9a4c',req:'madera',tbl:{baya:12,manzana:14,hongo:8,semilla:14,trigo:10,pescado:8,manzano:5,rio:6,arbusto:10,hierba:6}},
- {id:'ingenio',n:'Ingenio',cost:6,count:3,ideas:2,pc:'#7a5cc4',req:'fogata',tbl:{fibra:10,cuerda:8,arcilla:10,tabla:8,ladrillo:5,rama:6,hierba:6}},
  {id:'tierras',n:'Tierras',cost:9,count:3,pc:'#2f8a83',req:'arma',tbl:{bosque:14,cantera:12,rio:12,aldeano:10,arbol:10,roca:8,cofre:6,rata:8,lobo:8}},
  {id:'aventura',n:'Aventura',cost:14,count:4,pc:'#b8384a',req:'kill',tbl:{cofre:12,gema:5,lingote:10,mineral:12,aldeano:9,escudo:6,venda:8,lobo:12,bandido:10,oso:4,bolsa:8,espada:3}},
  {id:'expedicion',n:'Expedición',cost:18,count:4,pc:'#3d6fa8',req:'faro',tbl:{costa:12,mina:12,oro:10,perla:6,arana:12,pirata:10,armadura:4,venda:8,aldeano:8,cofre:8}},
@@ -762,6 +761,8 @@ for(const [id,n,cost,count,req,pc,tag,pool,star,starTxt] of [
   'rama:14 pedernal:12 estiercol:10 moneda:12 madera:10 piedra:10 arbol:5 roca:5 arbusto:4','rama pedernal moneda','Rama, Pedernal o Moneda'],
  ['siembra','Siembra',8,4,'fogata','#5c9a4c','Comida y animales',
   'baya:10 manzana:10 zanahoria:10 carne:8 conejo:7 pollo:7 vaca:5 suelo:9 rio:5 arbusto:6 arbol:4 roca:3','conejo pollo vaca rio','un animal o un Río'],
+ ['ingenio','Ingenio',6,3,'fogata','#7a5cc4','Recetas nuevas',
+  'fibra:10 cuerda:8 arcilla:10 tabla:8 ladrillo:5 rama:6 hierba:6',null,'2 ideas de recetas que aún no conoces'],
  ['sabores','Sabores',10,4,'casa','#c27a2c','Ingredientes de cocina',
   'cebolla:12 huevo:12 leche:12 patata:12 hongo:10 zanahoria:8 carne:8 baya:6 manzana:6 arbol:3 roca:3 arbusto:3','cebolla huevo leche patata','un ingrediente de cocina'],
  ['logica','Ingeniería',14,5,'galpon','#2f8a83','Materiales de obra',
@@ -771,10 +772,11 @@ for(const [id,n,cost,count,req,pc,tag,pool,star,starTxt] of [
  ['orden','Estructuras',24,5,'explorar','#3d6fa8','Industria y grandes obras',
   'veta:4 ladrillo:12 tabla:12 mineral:12 arbol:3 roca:3 arbusto:3','veta','un Depósito de hierro']
 ]){
- IC['p_'+id]=IC[({semilla:'zanahoria',saber:'tomo',siembra:'granja',sabores:'guiso',logica:'fundicion',rutas:'mapa',orden:'templo'})[id]]
+ if(id!=='ingenio')IC['p_'+id]=IC[({semilla:'zanahoria',saber:'tomo',siembra:'granja',sabores:'guiso',logica:'fundicion',rutas:'mapa',orden:'templo'})[id]]
  const tbl=wTable(pool);
  PACKS.push(Object.assign({id,n,cost,count,pc,tag,tbl,starTxt},star?{star:Object.fromEntries(star.split(' ').map(k=>[k,tbl[k]]))}:{},req?{req}:{}))
 }
+PACKS.find(p=>p.id==='ingenio').ideas=2;
 PACKS.forEach((p,i)=>p.tier=i+1);
 const STARTER=['aldeano','arbusto','arbol','baya','aldeano','roca','cofre','bosque','baya'];
 D('pack_inicio','pack','Bienvenida',{i:'p_inicio',value:null,pc:'#3d4a6b',d:'Tu primer sobre. Haz clic sobre él para ir sacando las cartas.'});
@@ -1343,7 +1345,7 @@ function renderSide(){
      [...next,...QUESTS.filter(q=>S.quests[q.id])].map(q=>`<div class="q ${S.quests[q.id]?'done':''}"><span class="qc">${S.quests[q.id]?'✓':''}</span><span>${q.t}${unl(q.id).length?`<small>Desbloquea el sobre ${unl(q.id).join(', ')}</small>`:''}</span><span class="qr">${q.r?'+'+q.r+ico('coin'):'meta'}</span></div>`).join('');
   }else{
     const kn=RS.filter(r=>S.known[r.id]),un=RS.length-kn.length;
-    b.innerHTML=`<div class="sh">${kn.length} de ${RS.length} recetas descubiertas. Las que faltan se aprenden probando combinaciones , con las ideas del sobre Primeros pasos o estudiando un Tomo antiguo.</div>`+
+    b.innerHTML=`<div class="sh">${kn.length} de ${RS.length} recetas descubiertas. Las que faltan se aprenden probando combinaciones , con las ideas de los sobres Ingenio y Primeros pasos o estudiando un Tomo antiguo.</div>`+
      kn.map(r=>`<div class="rec"><div class="rn"><span>${ico(C[rKey(r)].i,'sm')} ${rName(r)}</span><small>${r.time} s</small></div><div class="ri">${inText(r)}${r.crew?'<span class="tag">hasta 3 trabajadores</span>':''}${r.batch?'<span class="tag">procesa pilas</span>':''}</div></div>`).join('')+
      (un?Array.from({length:Math.min(un,4)},()=>`<div class="rec unk"><div class="rn"><span>Receta sin descubrir</span></div></div>`).join('')+(un>4?`<div class="sh">…y ${un-4} más.</div>`:''):'');
   }

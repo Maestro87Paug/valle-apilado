@@ -1,6 +1,6 @@
 // Guarda el juego en el dispositivo para que se abra sin conexión.
 // Al publicar cambios en index.html, sube VERSION para que los móviles descarguen la versión nueva.
-const VERSION = 'valle-progresion-v1';
+const VERSION = 'valle-progresion-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
