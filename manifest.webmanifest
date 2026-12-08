@@ -1,0 +1,17 @@
+{
+  "name": "Valle Apilado · Progresión",
+  "short_name": "Valle Apilado",
+  "description": "Juego de cartas para apilar y levantar una aldea: abre sobres, combina cartas y defiende el valle.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#a3cf91",
+  "theme_color": "#a3cf91",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
