@@ -555,14 +555,6 @@ body{font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;font-weight:550;let
   #info.tap{left:7px;right:7px;width:auto}
 }
 #shop{border-radius:0}
-#modalWrap.welcome{display:flex;align-items:end;justify-content:start;padding:7px;pointer-events:auto;background:none}
-#modalWrap.welcome #modal{width:clamp(244px,21vw,332px);border:4px solid #131310;border-radius:0;background:#fffae5;padding:0 10px 11px;box-shadow:none}
-#modalWrap.welcome h1{font-size:clamp(18px,1.4vw,25px);text-transform:uppercase;line-height:1.15;letter-spacing:.01em;background:#fff2c4;margin:0 -10px;padding:8px 10px 6px}
-#modalWrap.welcome p{margin:8px 0 11px;font-size:clamp(14px,1.05vw,18px);font-weight:550;line-height:1.35}
-#modalWrap.welcome .row{justify-content:stretch;flex-wrap:nowrap;gap:6px;margin:0}
-#modalWrap.welcome .btn{font-size:clamp(13px,1vw,17px);white-space:nowrap;flex:auto;padding:5px;border:2px solid #111;min-height:34px}
-#modalWrap.welcome[hidden]{display:none}
-
 #hud #foodChip svg path:last-child{stroke:#fffbe6;fill:none;stroke-width:3}
 #hud #cardChip svg path+path{stroke:#fffbe6;stroke-width:2}
 #hud #popChip svg path:nth-child(n+3){stroke:#fffbe6;stroke-width:2}
@@ -579,24 +571,6 @@ body{font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;font-weight:550;let
 .card.t-pack .pk-s{letter-spacing:.15em}
 .card.t-pack .pk-b svg path{fill:#fff6d8;stroke:#131310}
 .card.t-pack .pk-b{color:#12110f}
-@media(max-width:739px),(orientation:portrait){
-  #modalWrap.welcome{justify-content:center;padding-bottom:max(8px,env(safe-area-inset-bottom))}
-  #modalWrap.welcome #modal{width:min(97vw,440px);padding:0 8px 7px}
-  #modalWrap.welcome h1{font-size:17px;padding:4px 8px;margin-inline:-8px}
-  #modalWrap.welcome p{font-size:13px;margin:4px 0 6px}
-  #modalWrap.welcome .btn{min-height:32px}
-}
-@media(max-height:520px) and (orientation:landscape){
-  #modalWrap.welcome #modal{width:242px}
-  #modalWrap.welcome p{display:none}
-  #modalWrap.welcome .row{margin-top:6px}
-}
-@media(min-width:740px) and (max-width:1099px) and (orientation:landscape){
-  #modalWrap.welcome #modal{padding-bottom:7px}
-  #modalWrap.welcome h1{font-size:16px;padding-block:5px}
-  #modalWrap.welcome p{display:none}
-  #modalWrap.welcome .row{margin-top:6px}
-}
 </style>
 </head>
 <body>
@@ -1287,7 +1261,6 @@ let S,cam={x:0,y:0,z:initialZoom()},drag=null,press=null,pan=null,hover=null,sid
 const made=k=>S.stats.made[k]||0;
 function mkCard(k,left){(S.seen??={})[k]=1;bookDirty=true;const d=C[k],c={u:S.uid++,k};if(d.hp)c.hp=d.hp;if(d.uses)c.uses=d.uses;if(d.food)c.food=d.food;if(left)c.left=left;c.pop=1;return c}
 function newGame(){
-  preview=false;
   const lb=document.getElementById('limitBar');if(lb)lb.hidden=true;
   S={uid:1,sid:1,bid:1,z:1,stacks:[],battles:[],coins:2,day:1,t:0,speed:1,phase:'play',known:{},stats:{made:{},kills:0,bought:0,equipped:0,healed:0},quests:{},raid:null,won:false,bossDefeated:false,bossSpawned:false};
   START_KNOWN.forEach(id=>S.known[id]=1);
@@ -2461,7 +2434,7 @@ addEventListener('keydown',e=>{
   if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
   if(e.key==='Escape'){
     const w=$('#modalWrap');
-    if(!w.hidden){if(preview)return;const m=$('#mMin');if(m&&!m.hidden){m.click();return}const c=$('#mClose')||$('#hOk')||$('#btnGo');if(c)c.click();return}
+    if(!w.hidden){const m=$('#mMin');if(m&&!m.hidden){m.click();return}const c=$('#mClose')||$('#hOk')||$('#btnGo');if(c)c.click();return}
     if(!$('#side').hidden)toggleSide(false);
     return;
   }
@@ -2536,58 +2509,8 @@ function showCode(){
   $('#cLoad').onclick=()=>{const j=importCode(ta.value);if(j&&applyState(j)){closeModal();toast(`Partida cargada (día ${S.day})`);sfx('unlock')}else{toast('Ese código no es válido','bad');sfx('error')}};
   $('#cFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{ta.value=t.trim();$('#cLoad').click()})};
 }
-/* La primera mesa es una vista previa jugable. No se guarda hasta elegir partida. */
-let preview=false;
 function initialZoom(){
   return innerWidth<600?.69:Math.max(.94,Math.min(1.34,innerWidth/1350));
-}
-function previewTable(){
-  const top=$('#shop').getBoundingClientRect().bottom,h=innerHeight-top;
-  const compact=innerWidth<740||h>innerWidth;
-  const stacks=compact?[
-    [18,32,'tabla'],[175,24,'ladrillo ladrillo'],[340,36,'pueblo'],[500,42,'conejo'],
-    [35,261,'huevo huevo huevo'],[472,247,'idea_ladrillera'],
-    [13,558,'bosque'],[171,622,'patata'],[325,601,'manzana manzana'],[495,546,'campamento aldeano']
-  ]:[
-    [21,76,'pollo'],[169,19,'tabla'],[309,21,'ladrillo ladrillo'],[511,18,'pueblo'],[746,17,'caja'],
-    [990,32,'conejo'],[1175,82,'madera moneda moneda'],[1336,18,'roca'],
-    [144,249,'huevo huevo huevo'],[350,248,'arbol'],[947,201,'idea_ladrillera'],[1342,327,'granja'],
-    [341,538,'estiercol'],[502,512,'bosque'],[837,539,'patata'],[1000,556,'piedra piedra'],
-    [1173,467,'manzana manzana'],[1337,532,'campamento aldeano']
-  ];
-  const width=compact?645:1480,height=compact?808:745;
-  const usable=h-(compact?132:0);
-  const availableWidth=onPlane(innerWidth,top+usable).x-onPlane(0,top+usable).x;
-  const zoom=Math.max(.31,Math.min(availableWidth/width,usable/height));
-  const left=1500-width/2,up=1000-height/2;
-  setAnchor({x:1500,y:1000},table.cx,top+usable/2,zoom);
-  S.stacks=[];S.battles=[];S.uid=1;S.z=1;S.sid=1;S.bid=1;S.seen={};
-  S.coins=12;S.t=DAY*.71;S.speed=0;S.lastSp=1;
-  for(const [x,y,keys] of stacks){
-    const stack=addStack(keys.split(' ').map(k=>mkCard(k)),left+x,up+y);
-    if(stack.cards[0].k==='caja')stack.cards[0].cash=5;
-    if(stack.job){stack.job.t=RX[stack.job.r].time*.71;S.known[stack.job.r]=1}
-  }
-  const pos=compact?[187,211]:[574,151];
-  startBattle([mkCard('babita'),mkCard('baba')],[mkCard('milicia')],left+pos[0],up+pos[1],true);
-  S.battles[0].e.forEach(c=>c.cd=3);
-  for(const s of S.stacks)for(const c of s.cards)delete c.pop;
-  for(const c of [...S.battles[0].e,...S.battles[0].a])delete c.pop;
-  render();
-}
-function welcome(){
-  resetDom();newGame();preview=true;$('#info').hidden=true;toggleSide(false);
-  modal(`<h1>Valle Apilado</h1>
-   <p>Empieza con un sobre o juega con las cartas de esta mesa.</p>
-   <div class="row"><button id="hOk" class="btn pri">Desde cero</button><button id="tryTable" class="btn">Jugar esta mesa</button></div>`,'welcome');
-  previewTable();
-  $('#hOk').onclick=()=>{
-    preview=false;closeModal();resetDom();cam.z=initialZoom();newGame();
-    showInfo(null);audio();save();
-  };
-  $('#tryTable').onclick=()=>{
-    preview=false;closeModal();audio();S.t=0;setSpeed(1);save();sfx('pack');
-  };
 }
 function help(){
   modal(`<h2>Cómo jugar</h2>
@@ -2671,10 +2594,10 @@ function layout(){
   r.setProperty('--bot','10px');
 }
 const layoutObs=new ResizeObserver(layout);layoutObs.observe($('#hud'));layoutObs.observe($('#shop'));
-addEventListener('resize',()=>{layout();if(preview){resetDom();previewTable()}else clampCam()});
+addEventListener('resize',()=>{layout();clampCam()});
 
 /* ---------- Guardado ---------- */
-function save(){if(preview)return;try{localStorage.setItem(SAVE,JSON.stringify({S,cam}))}catch(e){}}
+function save(){if(S.phase==='over')return;try{localStorage.setItem(SAVE,JSON.stringify({S,cam}))}catch(e){}}
 function storageOK(){try{localStorage.setItem('valleProgresion.t','1');localStorage.removeItem('valleProgresion.t');return true}catch(e){return false}}
 const SLOT=n=>'valleProgresion.slot'+n;
 function readSlot(n){try{const j=JSON.parse(localStorage.getItem(SLOT(n)));return validSave(j)?j:null}catch(e){return null}}
@@ -2715,21 +2638,24 @@ function checkQuests(){
 }
 
 /* ---------- Arranque ---------- */
-const loaded=load();
 layout();toggleSide(false);
-if(!loaded)welcome();
-else{showInfo(null);if(S.phase==='dayend')showDayEnd()}
+if(!load()){
+  newGame();
+  save();
+}
+showInfo(null);
+if(S.phase==='dayend')showDayEnd();
 let last=performance.now(),acc=0;
 function frame(now){
   requestAnimationFrame(frame);
   const rdt=Math.min(.1,(now-last)/1000);last=now;
-  if(preview)return;
   if(S.phase==='play'&&S.speed>0&&$('#modalWrap').hidden)update(rdt*S.speed);
   animate(rdt);render();
   acc+=rdt;if(acc>1){acc=0;checkQuests();for(const s of S.stacks)if(!s.job&&!(drag&&drag.s===s))evalJob(s);if(S.phase==='play'&&Math.random()<.08)save();}
   if(bookDirty&&!$('#side').hidden)renderSide();
 }
-addEventListener('beforeunload',save);
+addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 requestAnimationFrame(frame);
 // Modo sin conexión e instalación: solo cuando el juego se sirve desde una web (http/https)
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
