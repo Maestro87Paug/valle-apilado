@@ -1,27 +1,33 @@
-// Guarda el juego en el dispositivo para que se abra sin conexión.
-// Al publicar cambios en index.html, sube VERSION para que los móviles descarguen la versión nueva.
-const VERSION = 'valle-progresion-v4';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// Cambiar la versión al publicar archivos nuevos para renovar el juego sin borrar partidas.
+const VERSION = 'valle-progresion-v5';
+const root = new URL('./', self.location.href).href;
+const files = ['index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
+  .map(file => new URL(file, root).href);
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(VERSION)
+    .then(cache => cache.addAll(files.map(url => new Request(url, {cache:'reload'}))))
+    .then(() => self.skipWaiting()));
 });
 
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys()
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys()
     .then(keys => Promise.all(keys.filter(k => k.startsWith('valle-progresion-') && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
-// Primero la copia guardada (arranca al instante y sin conexión); si hay red, la actualiza para la próxima vez.
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.open(VERSION).then(async cache => {
-    const hit = await cache.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then(res => {
-      if (res && res.ok) cache.put(e.request, res.clone());
-      return res;
-    }).catch(() => null);
-    return hit || (await net) || (e.request.mode === 'navigate' ? cache.match('./index.html') : Response.error());
+// La portada y su URL explícita usan una sola copia. No se repite la descarga al volver a jugar.
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  url.search = url.hash = '';
+  const key = url.href === root ? files[0] : url.href;
+  if (!files.includes(key)) return;
+  event.respondWith(caches.open(VERSION).then(async cache => {
+    const saved = await cache.match(key);
+    if (saved) return saved;
+    const response = await fetch(event.request);
+    if (response.ok) await cache.put(key, response.clone()).catch(() => {});
+    return response;
   }));
 });
