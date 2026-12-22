@@ -754,6 +754,17 @@ body{font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;font-weight:550;let
   #world.dusk{background-color:#a9c5ba}
 }
 @media(prefers-reduced-motion:reduce){.float.dmg{animation:none}}
+/* Rendimiento: lo que se mueve de continuo va en su propia capa y no obliga a repintar las cartas vecinas. */
+.card .in{transition:none}
+#hint{will-change:transform}
+.job i,#world.rest .job i{background:#f0bd4b;will-change:transform;transition:transform .25s linear}
+.job span{color:#1b1b18;mix-blend-mode:normal}
+.job span .i{stroke:#1b1b18}
+.work .swing,.work .chips,.work .inspect,.work .rise,.work .puff,.working .ic span>svg,.job i::after,.card:not(.working) .flame{animation:none}
+.work .chips{opacity:0}
+.work>svg{animation:rise var(--beat,1.4s) ease-in-out infinite}
+.work.tool>svg{animation-name:swing;transform-origin:77% 80%}
+.work.look>svg{animation-name:inspect}
 </style>
 </head>
 <body>
@@ -2219,7 +2230,7 @@ function showWork(el,job){
   if(el._k==='aserradero')return; // El propio disco gira cuando queda visible.
   const type=workType(RX[id]);
   const tool=['axe','pick','hammer'].includes(type);
-  el.firstChild.insertAdjacentHTML('beforeend','<div class="work'+(tool?' tool':'')+'" aria-hidden="true"><svg viewBox="0 0 64 64">'+workArt[type]+'</svg></div>');
+  el.firstChild.insertAdjacentHTML('beforeend','<div class="work'+(tool?' tool':type==='search'?' look':'')+'" aria-hidden="true"><svg viewBox="0 0 64 64">'+workArt[type]+'</svg></div>');
 }
 // Cada borde usa uno de cuatro trazos deterministas. No interviene el azar de la partida.
 function penFrame(seed){
@@ -2382,7 +2393,13 @@ function render(){
       const jt='translate('+Math.round(s.vx)+'px,'+Math.round(s.vy-23)+'px)';
       if(j._tr!==jt){j.style.transform=jt;j._tr=jt}
       if(j._z!==base){j.style.zIndex=base+50;j._z=base}
-      j.firstChild.style.transform='scaleX('+p.toFixed(3)+')';
+      // Cuatro avances por segundo; la transición CSS los une sin repintar la mesa.
+      const beat=Math.floor(performance.now()/250),fresh=j._job!==s.job||p<j._p;
+      if(fresh||j._beat!==beat){
+        j._beat=beat;j._p=p;j._job=s.job;
+        j.firstChild.style.transition=fresh?'none':'';
+        j.firstChild.style.transform='scaleX('+p.toFixed(3)+')';
+      }
       const key=r.id+'-'+s.job.sp+'-'+!!S.known[r.id];
       if(j._t!==key){
         j._t=key;
@@ -2729,7 +2746,14 @@ function beginDrag(){
   drag={s,ox:w.x-s.x,oy:w.y-s.y,t:null,ft:null,from:{x:s.x,y:s.y},fightable:s.cards.every(isPerson),item:itemOf(s)};
   for(const t of S.stacks){t._hl='';if(t!==s&&canDrop(s,t))t._hl=dropInfo(s,t).hl}
 }
-function showHint(html,cls,x,y){hintEl.style.display='block';hintEl.className=cls;hintEl.innerHTML=html;hintEl.style.left=x+'px';hintEl.style.top=y+'px'}
+// Se llama en cada movimiento del dedo: solo toca lo que ha cambiado.
+function showHint(html,cls,x,y){
+  if(hintEl.style.display!=='block')hintEl.style.display='block';
+  if(hintEl._cls!==cls)hintEl.className=hintEl._cls=cls;
+  if(hintEl._html!==html)hintEl.innerHTML=hintEl._html=html;
+  const tr='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-100%)';
+  if(hintEl._tr!==tr)hintEl.style.transform=hintEl._tr=tr;
+}
 addEventListener('pointermove',e=>{
   if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch){
@@ -3100,7 +3124,7 @@ function frame(now){
   if(inFlight||(moving&&now<settleUntil))raf=requestAnimationFrame(frame);
   else if(playing()){
     if(!moving)settleUntil=0;
-    timer=setTimeout(tickLater,S.battles.length||work?33:100);
+    timer=setTimeout(tickLater,S.battles.length?33:100);
   }else{last=0;settleUntil=0}
 }
 for(const type of ['pointerdown','pointerup','pointercancel','wheel','click','keydown','change'])
