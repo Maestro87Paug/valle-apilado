@@ -1,5 +1,5 @@
 // Cambiar la versión al publicar archivos nuevos para renovar el juego sin borrar partidas.
-const VERSION = 'valle-progresion-v8';
+const VERSION = 'valle-progresion-v9';
 const root = new URL('./', self.location.href).href;
 const files = ['index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
   .map(file => new URL(file, root).href);

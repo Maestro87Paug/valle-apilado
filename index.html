@@ -384,7 +384,7 @@ body{font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;font-weight:550;let
 .card.t-pack.opened .in{clip-path:polygon(0 8%,9% 6%,19% 9%,33% 7%,49% 9%,62% 6%,77% 8%,89% 6%,100% 8%,100% 100%,0 100%)}
 .vfx.strip{width:124px;background:var(--pc)}
 #shop{--g:clamp(7px,.8vw,15px);--room:var(--tools);position:fixed;inset:0 0 auto;height:var(--shelf);width:100%;max-width:none;transform:none;display:flex;align-items:stretch;gap:var(--g);padding:0 calc(var(--room) + 22px) 0 max(10px,1vw);border:0;border-bottom:4px solid #171714;background:#9ccc99;box-shadow:none;overflow:hidden;z-index:10}
-#packs{display:flex;flex:1 1 0;align-items:stretch;position:relative;min-width:0;gap:var(--g);padding:7px 3px 9px;overflow:visible;scrollbar-width:none;--shown:7}
+#packs{display:flex;flex:1 1 0;align-items:stretch;position:relative;min-width:0;gap:var(--g);padding:7px 3px 9px;overflow:visible;scrollbar-width:none;--shown:8}
 #shop .pack{display:block;position:relative;flex:1 0 calc((100% + var(--g))/var(--shown) - var(--g));container-type:size;width:auto;min-width:0;padding:0;box-shadow:none;filter:none;background:transparent;color:#15130f;transform:none;opacity:1;border:0;border-radius:0;scroll-snap-align:start}
 #shop .packet{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:2.6cqh;padding:14cqh 0 15cqh;transform:var(--angle);pointer-events:none;filter:drop-shadow(0 2px 0 #31462f66);transition:translate .18s cubic-bezier(.15,.82,.22,1.3),filter .16s}
 #shop .pack .pi{position:relative;transition:transform .18s;display:grid;place-items:center;flex:none;width:min(35cqh,48cqw);height:auto;aspect-ratio:1;margin:0;border:0;border-radius:48% 54% 46% 52%;background:#fff8dfc7;box-shadow:none;opacity:1}
@@ -757,6 +757,9 @@ body{font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;font-weight:550;let
 /* Rendimiento: sin animaciones continuas ni capas por carta. Los gestos avanzan a cuatro poses por segundo. */
 .card .in{transition:none}
 .card:not(.t-pack) .in{overflow:visible;box-shadow:2px 3px 0 #35302526}
+/* El libro solo dibuja las fichas que se ven al desplazarlo. */
+.rec{content-visibility:auto;contain-intrinsic-size:auto 74px}
+.specimen{content-visibility:auto;contain-intrinsic-size:auto 95px}
 .card.under :is(.ic,.ft,.eq,.work){display:none}
 .card.away{visibility:hidden}
 #hint{will-change:transform}
@@ -1434,7 +1437,6 @@ const inText=r=>Object.entries(r.in).map(([k,n])=>(n>1?n+'× ':'')+(k==='@w'?ico
 const OLD_PACKS=[
  {id:'comienzos',n:'Comienzos',cost:3,count:3,pc:'#e0794f',tbl:{arbol:16,roca:14,arbusto:14,madera:12,piedra:12,baya:12,rama:8,fibra:7,aldeano:5}},
  {id:'cosecha',n:'Cosecha',cost:5,count:3,pc:'#5c9a4c',req:'madera',tbl:{baya:12,manzana:14,hongo:8,semilla:14,trigo:10,pescado:8,manzano:5,rio:6,arbusto:10,hierba:6}},
- {id:'ingenio',n:'Ingenio',cost:6,count:3,ideas:2,pc:'#7a5cc4',req:'fogata',tbl:{fibra:10,cuerda:8,arcilla:10,tabla:8,ladrillo:5,rama:6,hierba:6}},
  {id:'tierras',n:'Tierras',cost:9,count:3,pc:'#2f8a83',req:'arma',tbl:{bosque:14,cantera:12,rio:12,aldeano:10,arbol:10,roca:8,cofre:6,rata:8,lobo:8}},
  {id:'aventura',n:'Aventura',cost:14,count:4,pc:'#b8384a',req:'kill',tbl:{cofre:12,gema:5,lingote:10,mineral:12,aldeano:9,escudo:6,venda:8,lobo:12,bandido:10,oso:4,bolsa:8,espada:3}},
  {id:'expedicion',n:'Expedición',cost:18,count:4,pc:'#3d6fa8',req:'faro',tbl:{costa:12,mina:12,oro:10,perla:6,arana:12,pirata:10,armadura:4,venda:8,aldeano:8,cofre:8}},
@@ -1445,6 +1447,7 @@ const OLD_PACKS=[
 const PACKS=[];
 // Sellos dibujados a tinta. El mismo motivo identifica cada sobre en el mercado y en la mesa.
 const stamps={
+  ingenio:'M24 45Q23 39 18 34Q12 28 14 19Q18 7 32 7Q46 7 50 19Q52 28 46 34Q41 39 40 45ZM25 51H39M28 57H36M26 27L32 33L38 27M32 33V45M5 20H8M56 20H59M9 6L12 9M55 6L52 9',
   semilla:'M8 53Q17 44 31 45Q45 44 56 53L8 53ZM30 44Q31 30 39 22M31 38L21 28M34 31Q26 10 54 7Q56 30 34 31ZM29 35Q10 39 7 19Q28 17 29 35ZM17 14V5M13 10H21M47 36V42M44 39H50',
   saber:'M32 54Q19 47 5 50L4 16L10 15M32 54Q45 46 59 50L60 16L54 15M10 10Q23 10 32 17Q42 10 54 10L53 44Q41 43 32 50Q24 44 11 44ZM32 17V49M16 21L26 24M16 28L25 31M16 35L22 37M43 19Q44 26 49 28Q44 29 43 36Q42 30 37 28Q42 26 43 19Z',
   siembra:'M29 57Q31 32 42 13M37 24Q30 11 47 4Q51 19 37 24ZM34 32Q18 32 21 12Q36 18 34 32ZM34 32Q40 17 57 23Q50 37 34 32ZM31 44Q13 42 15 24Q30 28 31 44ZM31 44Q38 28 55 36Q45 49 31 44ZM30 54Q13 55 7 40Q22 40 30 54ZM30 54Q39 41 52 49Q41 59 30 54Z',
@@ -1461,6 +1464,8 @@ for(const [id,n,cost,count,req,pc,tag,pool,star,starTxt] of [
   'rama:14 pedernal:12 estiercol:10 moneda:12 madera:10 piedra:10 arbol:5 roca:5 arbusto:4','rama pedernal moneda','Rama, Pedernal o Moneda'],
  ['siembra','Siembra',8,4,'fogata','#5c9a4c','Comida y animales',
   'baya:10 manzana:10 zanahoria:10 carne:8 conejo:7 pollo:7 vaca:5 suelo:9 rio:5 arbusto:6 arbol:4 roca:3','conejo pollo vaca rio','un animal o un Río'],
+ ['ingenio','Ingenio',6,3,'fogata','#d9a91e','Recetas nuevas',
+  'fibra:10 cuerda:8 arcilla:10 tabla:8 ladrillo:5 rama:6 hierba:6',null,'2 ideas de recetas que aún no conoces'],
  ['sabores','Sabores',10,4,'casa','#c27a2c','Ingredientes de cocina',
   'cebolla:12 huevo:12 leche:12 patata:12 hongo:10 zanahoria:8 carne:8 baya:6 manzana:6 arbol:3 roca:3 arbusto:3','cebolla huevo leche patata','un ingrediente de cocina'],
  ['logica','Ingeniería',14,5,'galpon','#2f8a83','Materiales de obra',
@@ -1474,6 +1479,7 @@ for(const [id,n,cost,count,req,pc,tag,pool,star,starTxt] of [
  const tbl=wTable(pool);
  PACKS.push(Object.assign({id,n,cost,count,pc,tag,tbl,starTxt},star?{star:Object.fromEntries(star.split(' ').map(k=>[k,tbl[k]]))}:{},req?{req}:{}))
 }
+PACKS.find(p=>p.id==='ingenio').ideas=2;
 PACKS.forEach((p,i)=>p.tier=i+1);
 const STARTER=['aldeano','arbusto','arbol','baya','aldeano','roca','cofre','bosque','baya'];
 D('pack_inicio','pack','Bienvenida',{i:'p_inicio',value:null,pc:'#3d4a6b',d:'Tu primer sobre. Haz clic sobre él para ir sacando las cartas.'});
@@ -1512,13 +1518,14 @@ const questName=id=>(QUESTS.find(q=>q.id===id)||{}).t;
 /* ---------- Estado ---------- */
 let S,cam={x:0,y:0,z:initialZoom()},drag=null,press=null,pan=null,hover=null,sideTab='q',bookDirty=true;
 const made=k=>S.stats.made[k]||0;
-function mkCard(k,left){(S.seen??={})[k]=1;bookDirty=true;const d=C[k],c={u:S.uid++,k};if(d.hp)c.hp=d.hp;if(d.uses)c.uses=d.uses;if(d.food)c.food=d.food;if(left)c.left=left;c.pop=1;return c}
+function mkCard(k,left){if(!(S.seen??={})[k]){S.seen[k]=1;bookDirty=true}const d=C[k],c={u:S.uid++,k};if(d.hp)c.hp=d.hp;if(d.uses)c.uses=d.uses;if(d.food)c.food=d.food;if(left)c.left=left;c.pop=1;return c}
 function newGame(){
   resetDom();
   const lb=document.getElementById('limitBar');if(lb)lb.hidden=true;
   S={uid:1,sid:1,bid:1,z:1,stacks:[],battles:[],coins:2,day:1,t:0,speed:1,phase:'play',known:{},stats:{made:{},kills:0,bought:0,equipped:0,healed:0},quests:{},raid:null,won:false,bossDefeated:false,bossSpawned:false};
   START_KNOWN.forEach(id=>S.known[id]=1);
   addStack([mkCard('pack_inicio',[...STARTER])],1400-W/2,900-H/2);
+  if(lowTable())cam.z=Math.max(.5,Math.min(.94,(innerHeight-table.top)/345));
   centerOn(1400,900);bookDirty=true;
 }
 function addStack(cards,x,y){paintDirty=true;const s={id:S.sid++,x,y,vx:x,vy:y,z:++S.z,cards,job:null};clampS(s);s.vx=s.x;s.vy=s.y;S.stacks.push(s);evalJob(s);return s}
@@ -1626,7 +1633,12 @@ function openPack(s){
   const c=s.cards[0];if(!c.left||!c.left.length){removeStack(s);return}
   const k=c.left.shift(),n=c.opened=(c.opened||0)+1;
   const a=-1.9+n*0.78,r=193+Math.floor(n/8)*85;
-  const t=addStack([mkCard(k)],s.x+Math.cos(a)*r,s.y+Math.sin(a)*r*.85);
+  let dx=Math.cos(a)*r,dy=Math.sin(a)*r*.85;
+  if(lowTable()){ // Pantalla baja: dos filas a los lados del sobre y la novena carta en su sitio.
+    const col=[-1,1,-2,2,-3,3][Math.floor((n-1)/2)%6];
+    dx=n===9?0:col*142;dy=n===9?0:n%2?-80:80;
+  }
+  const t=addStack([mkCard(k)],s.x+dx,s.y+dy);
   launch(t.cards[0],s.vx,s.vy,'deal');
   if(C[k].t==='enemy'){t.rt=4;toast(`¡Cuidado! ${C[k].n}`,'bad')}
   t.z=++S.z;s.z=++S.z;unseal(s,c,n);sfx('pack');
@@ -1824,7 +1836,7 @@ function endDay(){
   let merchant=false;
   for(const s of [...S.stacks])if(s.cards[0].k==='mercader'){removeStack(s);merchant=true}
   S.raid=S.day+1===BOSS_DAY?null:planRaid(S.day);
-  S.summary={day:S.day,eaten,fed:persons.length-starved.length,starved:starved.map(p=>C[p.c.k].n),grown:grown.length,spoiled,merchant};
+  S.summary={day:S.day,eaten,fed:persons.length-starved.length,starved:starved.map(p=>C[p.c.k].n),grown:grown.length,spoiled,merchant,morning:S.morning||''};
   save();
   const packLeft=S.stacks.some(s=>isPack(s)&&s.cards[0].left.some(k=>C[k].t==='person'));
   if(!allPersons().length&&!packLeft){lose(starved.length?'Tu gente ha pasado hambre. La aldea se ha quedado vacía.':'No queda nadie en el valle.');return}
@@ -1843,7 +1855,8 @@ function showDayEnd(){
   const sm=S.summary,boss=!S.bossSpawned&&S.day+1===BOSS_DAY;
   const raid=boss?`<div class="warn"><b>¡Al amanecer llega el Rey del Pantano!</b> Equipa a tus guerreros y prepara vendas.</div>`:S.raid?`<div class="warn"><b>Al amanecer llegan:</b> ${groupList(S.raid)}. Prepara a tus guerreros.</div>`:`<div class="ok">El amanecer parece tranquilo.</div>`;
   modal(`<h2>Fin del día ${sm.day}</h2>
-   <ul><li>${pl(sm.fed,'Ha','Han')} comido ${sm.fed} ${pl(sm.fed,'habitante','habitantes')} (${sm.eaten} de comida).</li>
+   <ul>${sm.morning?`<li><b>Esta mañana:</b> ${sm.morning}.</li>`:''}
+   <li>${pl(sm.fed,'Ha','Han')} comido ${sm.fed} ${pl(sm.fed,'habitante','habitantes')} (${sm.eaten} de comida).</li>
    ${sm.starved.length?`<li><b>${pl(sm.starved.length,'Ha muerto','Han muerto')} de hambre:</b> ${sm.starved.join(', ')}.</li>`:''}
    ${sm.grown?`<li>${sm.grown} ${pl(sm.grown,'niño ha crecido y ya trabaja','niños han crecido y ya trabajan')}.</li>`:''}
    ${sm.spoiled?`<li>${pl(sm.spoiled,'Se ha estropeado','Se han estropeado')} ${sm.spoiled} ${pl(sm.spoiled,'alimento','alimentos')}.</li>`:''}
@@ -1874,6 +1887,7 @@ function villageCenter(){const ps=allPersons().filter(p=>p.s);if(!ps.length){con
 function nextDay(){
   if(cardCount()>cardLimit()){sfx('error');return}
   closeModal();$('#limitBar').hidden=true;S.day++;S.t=0;S.phase='play';
+  S.morning='';
   const c=villageCenter();
   if(S.day>=BOSS_DAY&&!S.bossSpawned){
     S.bossSpawned=true;
@@ -1881,24 +1895,26 @@ function nextDay(){
     toast('¡Ha llegado el Rey del Pantano!','bad');sfx('raid');
   }else if(S.raid){
     S.raid.forEach((k,i)=>{const a=rnd()*Math.PI*2,s=addStack([mkCard(k)],c.x+Math.cos(a)*650,c.y+Math.sin(a)*450);s.rt=5+i*.5});
-    toast(`¡Ataque! ${groupList(S.raid)}`,'bad');sfx('raid');S.raid=null;
+    S.morning=`Ataque de ${groupList(S.raid)}`;toast(`¡Ataque! ${groupList(S.raid)}`,'bad');sfx('raid');S.raid=null;
   }else if(S.day>=2&&rnd()<.6)randomEvent(c);
   save();
 }
 function randomEvent(c){
   const ev=wpick({mercader:3,viajero:S.faro?5:1.5,tormenta:2,plaga:1.5,abundancia:2,hallazgo:1.5});
   const at=(k,dx=0,dy=0)=>addStack([mkCard(k)],c.x+260+dx+rnd()*40,c.y-120+dy+rnd()*40);
-  if(ev==='mercader'){const s=at('mercader');newOffer(s.cards[0]);toast('Ha llegado un mercader ambulante','ev')}
-  else if(ev==='viajero'){at('aldeano');toast('Un viajero se une a la aldea','ev')}
+  // El aviso se repite en el resumen de la noche.
+  const say=t=>{S.morning=t;toast(t,'ev')};
+  if(ev==='mercader'){const s=at('mercader');newOffer(s.cards[0]);say('Ha llegado un mercader ambulante')}
+  else if(ev==='viajero'){at('aldeano');say('Un viajero se une a la aldea')}
   else if(ev==='tormenta'){
     const places=[];for(const s of S.stacks)for(const x of s.cards)if(x.uses>1)places.push(x);
-    if(places.length){const p=places[ri(0,places.length-1)];p.uses=Math.max(1,p.uses-2);toast(`Una tormenta ha dañado: ${C[p.k].n}`,'ev')}
-    else{toast('Ha caído una tormenta, pero no ha hecho daño','ev')}
+    if(places.length){const p=places[ri(0,places.length-1)];p.uses=Math.max(1,p.uses-2);say(`Una tormenta ha dañado: ${C[p.k].n}`)}
+    else{say('Ha caído una tormenta, pero no ha hecho daño')}
   }else if(ev==='plaga'){
     let n=0;for(const s of [...S.stacks]){if(n>=2)break;const f=s.cards.find(x=>C[x.k].spoil);if(f){s.cards.splice(s.cards.indexOf(f),1);n++;if(!s.cards.length)removeStack(s);else evalJob(s)}}
-    const r=at('rata',100);r.rt=6;toast(n?`Las ratas han asaltado la despensa (−${n} alimentos)`:'Han aparecido ratas','ev');
-  }else if(ev==='abundancia'){['baya','manzana','hongo'].forEach((k,i)=>at(k,i*30,i*30));toast('¡Buena cosecha! Han aparecido alimentos','ev')}
-  else{at('cofre');toast('Alguien ha encontrado un cofre','ev')}
+    const r=at('rata',100);r.rt=6;say(n?`Las ratas han asaltado la despensa (−${n} alimentos)`:'Han aparecido ratas');
+  }else if(ev==='abundancia'){['baya','manzana','hongo'].forEach((k,i)=>at(k,i*30,i*30));say('¡Buena cosecha! +1 Baya, +1 Manzana y +1 Seta')}
+  else{at('cofre');say('Alguien ha encontrado un cofre')}
   sfx('event');
 }
 const OFFERS={aldeano:12,armadura:14,escudo:6,espada:10,arco:7,venda:4,semilla:2,lingote:6,manzano:9,hierba:2,cofre:6,cuerda:3};
@@ -2471,7 +2487,7 @@ function dayProgress(){
     dayFill._p=p;dayFill.style.transform='scaleX('+p/1000+')'}
 }
 function hud(){
-  txt('#dayLbl','Luna '+S.day);
+  txt('#dayLbl','Día '+S.day);
   const play=$('#dayPlay'),active=S.speed>0&&S.phase==='play'&&$('#modalWrap').hidden;
   play.classList.toggle('running',active);
   const caption=active?'Pausar':'Continuar';
@@ -2558,7 +2574,7 @@ function animate(dt){
   return moving||needsSweep;
 }
 function floatText(x,y,t,cls,delay=0){const e=document.createElement('div');e.className='float '+cls;e.textContent=t;e.style.left=x+'px';e.style.top=y+'px';if(delay&&!reduced.matches){e.style.animationDelay=delay+'ms';e.style.animationFillMode='both'}world.appendChild(e);setTimeout(()=>e.remove(),1150+delay)}
-function toast(t,cls=''){const e=document.createElement('div');e.className='toast '+cls;e.textContent=t;const box=$('#toasts');box.appendChild(e);while(box.children.length>4)box.firstChild.remove();setTimeout(()=>{e.classList.add('out');setTimeout(()=>e.remove(),420)},2800)}
+function toast(t,cls=''){const e=document.createElement('div');e.className='toast '+cls;e.textContent=t;const box=$('#toasts');box.appendChild(e);while(box.children.length>4)box.firstChild.remove();setTimeout(()=>{e.classList.add('out');setTimeout(()=>e.remove(),420)},cls==='ev'?7000:cls==='bad'?4000:2800)}
 function bump(sel){const e=$(sel);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
 function modal(html,mode){wake();const w=$('#modalWrap');w.hidden=false;w.className=mode||'';$('#modal').innerHTML=html}
 function closeModal(){wake();$('#modalWrap').hidden=true;$('#modalWrap').className=''}
@@ -2653,7 +2669,7 @@ else if(sideTab==='q'){
      [...next,...QUESTS.filter(q=>S.quests[q.id])].map(q=>`<div class="q ${S.quests[q.id]?'done':''}"><span class="qc">${S.quests[q.id]?'✓':''}</span><span>${q.t}${unl(q.id).length?`<small>Desbloquea el sobre ${unl(q.id).join(', ')}</small>`:''}</span><span class="qr">${q.r?'+'+q.r+ico('coin'):'meta'}</span></div>`).join('');
   }else{
     const kn=RS.filter(r=>S.known[r.id]),un=RS.length-kn.length;
-    b.innerHTML=`<div class="sh">${kn.length} de ${RS.length} recetas descubiertas. Prueba combinaciones, abre sobres de Primeros pasos o estudia un Tomo antiguo.</div>`+
+    b.innerHTML=`<div class="sh">${kn.length} de ${RS.length} recetas descubiertas. Prueba combinaciones, abre sobres de Ingenio o estudia un Tomo antiguo.</div>`+
      kn.map(r=>`<div class="rec"><div class="rn"><span>${recipeSketch(r)} ${rName(r)}</span><small>${r.time} s</small></div><div class="ri">${inText(r)}${r.crew?'<span class="tag">hasta 3 trabajadores</span>':''}${r.batch?'<span class="tag">procesa pilas</span>':''}</div></div>`).join('')+
      (un?Array.from({length:Math.min(un,4)},()=>`<div class="rec unk"><div class="rn"><span>Receta sin descubrir</span></div></div>`).join('')+(un>4?`<div class="sh">…y ${un-4} más.</div>`:''):'');
   }
@@ -2984,6 +3000,8 @@ function showCode(){
   $('#cLoad').onclick=()=>{const j=importCode(ta.value);if(j&&applyState(j)){closeModal();toast(`Partida cargada (día ${S.day})`);sfx('unlock')}else{toast('Ese código no es válido','bad');sfx('error')}};
   $('#cFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{ta.value=t.trim();$('#cLoad').click()})};
 }
+// Móvil en horizontal: queda poca mesa entre la tienda y el borde inferior.
+const lowTable=()=>innerHeight-table.top<330;
 function initialZoom(){
   return innerWidth<600?.69:Math.max(.94,Math.min(1.34,innerWidth/1350));
 }
