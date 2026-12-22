@@ -344,7 +344,7 @@ body{font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;font-weight:550;let
 .card[data-kind=cantera],.card[data-kind=mina],.card[data-kind=cofre]{--tone:#f8bcab;--cap:#f49e86;--halo:#f7a58d;--pen:#141310}
 .card[data-kind=moneda],.card[data-kind=oro]{--tone:#ffecae;--cap:#f7ca61;--halo:#ffdc81;--pen:#12110f}
 .card.t-visitor{--tone:#f4c7cd;--cap:#eca0ad;--halo:#efaeb9}
-.card:not(.t-pack) .in{border:0;border-radius:4px 3px 4px 4px;background:var(--tone);color:var(--pen);box-shadow:2px 3px 2px #3530252b;rotate:var(--slant,0deg);padding:3px;overflow:hidden}
+.card:not(.t-pack) .in{border:0;border-radius:4px 3px 4px 4px;background:var(--tone);color:var(--pen);box-shadow:2px 3px 2px #3530252b;padding:3px;overflow:hidden}
 .card:not(.t-pack) .in::after{content:"";position:absolute;inset:0;background:var(--linework) center/100% 100% no-repeat;z-index:5;pointer-events:none}
 .card:not(.t-pack) .hd{background:var(--cap);color:var(--pen);height:23px;border:0;text-align:left;display:flex;align-items:center;justify-content:flex-start;line-height:1;padding:0 6px 1px;font-size:15px;font-weight:650;letter-spacing:-.38px;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .card:not(.t-pack) .hd.long{font-size:12px;line-height:10.5px;white-space:normal;letter-spacing:-.25px}
@@ -754,17 +754,28 @@ body{font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;font-weight:550;let
   #world.dusk{background-color:#a9c5ba}
 }
 @media(prefers-reduced-motion:reduce){.float.dmg{animation:none}}
-/* Rendimiento: lo que se mueve de continuo va en su propia capa y no obliga a repintar las cartas vecinas. */
+/* Rendimiento: sin animaciones continuas ni capas por carta. Los gestos avanzan a cuatro poses por segundo. */
 .card .in{transition:none}
+.card:not(.t-pack) .in{overflow:visible;box-shadow:2px 3px 0 #35302526}
+.card.under :is(.ic,.ft,.eq,.work){display:none}
+.card.away{visibility:hidden}
 #hint{will-change:transform}
-.job i,#world.rest .job i{background:#f0bd4b;will-change:transform;transition:transform .25s linear}
+.job i,#world.rest .job i{background:#f0bd4b}
 .job span{color:#1b1b18;mix-blend-mode:normal}
 .job span .i{stroke:#1b1b18}
-.work .swing,.work .chips,.work .inspect,.work .rise,.work .puff,.working .ic span>svg,.job i::after,.card:not(.working) .flame{animation:none}
+.work :is(.swing,.chips,.inspect,.rise,.puff),.working .ic span>svg,.job i::after,.flame,.working .blade{animation:none}
+[data-step="1"] .work .swing{transform:rotate(16deg)}
+[data-step="2"] .work .swing{transform:rotate(-27deg)}
+[data-step="3"] .work .swing{transform:rotate(-19deg)}
 .work .chips{opacity:0}
-.work>svg{animation:rise var(--beat,1.4s) ease-in-out infinite}
-.work.tool>svg{animation-name:swing;transform-origin:77% 80%}
-.work.look>svg{animation-name:inspect}
+[data-step="2"] .work .chips{opacity:1}
+[data-step="1"] .work .inspect{transform:translate(-3px,-3px)}
+[data-step="2"] .work .inspect{transform:translate(-4px,-7px)}
+[data-step="3"] .work .inspect{transform:translate(2px,-6px)}
+[data-step="1"] .work :is(.rise,.puff){transform:translate(1px,-4px)}
+[data-step="2"] .work :is(.rise,.puff){transform:translate(2px,-8px)}
+[data-step="3"] .work :is(.rise,.puff){transform:translate(3px,-11px);opacity:.5}
+:is([data-step="1"],[data-step="3"]) .working .blade{transform:rotate(22deg)}
 </style>
 </head>
 <body>
@@ -2078,8 +2089,9 @@ function positionCard(el,c,x,y,dragged){
       if(!el.classList.contains('airborne'))el.classList.add('airborne');
     }
   }
-  if(!path&&el._x===x&&el._y===y&&!el._flying)return;
-  el._flying=!!path;
+  const lean=el._lean||0;
+  if(!path&&el._x===x&&el._y===y&&!el._flying&&el._drawn===lean)return;
+  el._flying=!!path;el._drawn=lean;turn+=lean;
   el._x=x;el._y=y;
   const tr='translate('+Math.round(x)+'px,'+Math.round(y)+'px)'+(turn||scale!==1?' rotate('+turn.toFixed(2)+'deg) scale('+scale.toFixed(3)+')':'');
   if(el._tr!==tr){el.style.transform=tr;el._tr=tr}
@@ -2249,10 +2261,30 @@ function penFrame(seed){
   return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
 }
 const penFrames=[3,7,18,42].map(penFrame);
+// El trazo tiene cientos de segmentos: se dibuja una sola vez y las cartas comparten la imagen resultante.
+const penCss=document.head.appendChild(document.createElement('style'));
+penCss.textContent=penFrames.map((url,i)=>'.pen'+i+'{--linework:'+url+'}').join('');
+const picture=url=>new Promise((done,fail)=>{const img=new Image();img.onload=()=>done(img);img.onerror=fail;img.src=url.slice(5,-2)});
+function bake(w,h,scale,paint){
+  const cv=document.createElement('canvas');cv.width=w*scale;cv.height=h*scale;
+  const g=cv.getContext('2d');g.scale(scale,scale);paint(g);
+  return 'url("'+cv.toDataURL('image/png')+'")';
+}
+(async()=>{
+  const grain="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='67'%3E%3Cpath d='M9 10l2 1m36 24h1M7 56l3 -1M28 42h1M39 6l2 -1M48 59h2M23 23h2' stroke='%23402d18' opacity='.10'/%3E%3C/svg%3E";
+  const grass=getComputedStyle(world,'::before').backgroundImage;
+  const [dots,meadow,...pens]=await Promise.all([picture('url("'+grain+'")'),grass.startsWith('url("data:image/svg')?picture(grass):null,...penFrames.map(picture)]);
+  let css=pens.map((pen,i)=>'.pen'+i+'{--linework:'+bake(W,H,3,g=>{
+    for(let x=0;x<W;x+=62)for(let y=0;y<H;y+=67)g.drawImage(dots,x,y,62,67);
+    g.drawImage(pen,0,0,W,H);
+  })+'}').join('')+'.card:not(.t-pack) .in::after{background:var(--linework) 0 0/100% 100% no-repeat}';
+  if(meadow)css+='#world:before{background-image:'+bake(680,468,2,g=>g.drawImage(meadow,0,0,680,468))+';background-size:680px 468px}';
+  penCss.textContent=css;
+})().catch(()=>{}); // Si el navegador no lo permite, queda el trazo original.
 function buildEl(c){
   const d=C[c.k],el=document.createElement('div');
   el.className='card t-'+d.t+(d.t==='enemy'?' enemy':'')+(d.boss?' boss':'');el.dataset.u=c.u;el._k=c.k;el.dataset.kind=c.k;
-  el.style.setProperty('--linework',penFrames[c.u%penFrames.length]);
+  el.classList.add('pen'+c.u%penFrames.length);
   if(d.t==='pack'){
     el.setAttribute('role','button');el.tabIndex=0;
     el.style.setProperty('--pc',c.k==='pack_inicio'?'#d48b28':d.pc);
@@ -2323,7 +2355,7 @@ function footer(c){
   const r=c.hp!=null?badge('hp','r',Math.max(0,c.hp)):c.food!=null?badge('food','r',c.food):c.uses!=null?badge('uses','r',c.uses):'';
   return l+r+(livestock[c.k]?'<span class="yield">'+ico(livestock[c.k],'sm')+'<i></i></span>':'');
 }
-function placeCard(c,x,y,z,hl,seen,job,pile=0){
+function placeCard(c,x,y,z,hl,seen,job,pile=0,under=false){
   let el=els.get(c.u);
   if(el&&el._k!==c.k){el.remove();el=null}
   if(!el){el=buildEl(c);els.set(c.u,el)}
@@ -2338,9 +2370,11 @@ function placeCard(c,x,y,z,hl,seen,job,pile=0){
   }
   if(el._pile!==pile){
     el._pile=pile;el.classList.toggle('duel',!pile);
-    const lean=pile===0?0:((pile*37)%17-8)*.12;
-    el.style.setProperty('--slant',lean+'deg');
+    el._lean=pile===0?0:((pile*37)%17-8)*.12;
   }
+  if(el._under!==under){el._under=under;el.classList.toggle('under',under)}
+  const away=!c.k.startsWith('pack')&&(x+W<sight.l||x>sight.r||y+H<sight.t||y>sight.b);
+  if(el._away!==away){el._away=away;el.classList.toggle('away',away)}
   positionCard(el,c,x,y,hl==='drag');
   if(flights.has(c))inFlight=true;
   showWork(el,job);
@@ -2369,7 +2403,17 @@ function placeCard(c,x,y,z,hl,seen,job,pile=0){
     el._eq.innerHTML=Object.entries(c.eq||{}).map(([slot,k])=>'<span class="eqi" data-slot="'+slot+'" title="'+C[k].n+' (clic para quitar)">'+ico(C[k].i)+'</span>').join('');
   }
 }
+// Zona visible con margen: lo que queda fuera no se dibuja.
+const sight={l:0,r:0,t:0,b:0};
+let step=-1;
 function render(){
+  // La mesa está inclinada: se toman las cuatro esquinas de la pantalla, no un rectángulo.
+  const corners=[toWorld(0,0),toWorld(innerWidth,0),toWorld(0,innerHeight),toWorld(innerWidth,innerHeight)];
+  const xs=corners.map(p=>p.x),ys=corners.map(p=>p.y);
+  sight.l=Math.min(...xs)-W;sight.r=Math.max(...xs)+W;sight.t=Math.min(...ys)-H/2;sight.b=Math.max(...ys)+H/2;
+  // Gestos y barras avanzan juntos, cuatro veces por segundo, y esperan mientras se arrastra una carta.
+  const beat=Math.floor(performance.now()/250),busy=!!(drag||pan||pinch);
+  if(!busy&&step!==beat%4){step=beat%4;world.dataset.step=step}
   const projection=`${table.projection} translate(${cam.x-table.cx}px,${cam.y-table.cy}px) scale(${cam.z})`;
   if(world._projection!==projection){world._projection=projection;world.style.transform=projection}
   const pace=S.phase==='play'&&$('#modalWrap').hidden?S.speed:0;
@@ -2385,7 +2429,7 @@ function render(){
   for(const s of S.stacks){
     const dr=drag&&drag.s===s,base=(dr?9e5:s.z*40);
     const hl=dr?'drag':drag?(s._hl?'hl-'+s._hl:''):'';
-    s.cards.forEach((c,i)=>placeCard(c,s.vx,s.vy+i*OFF,base+i,hl+(drag&&drag.t===s?' hl-hover':''),seen,!dr&&i===s.cards.length-1?s.job:null,s.id));
+    s.cards.forEach((c,i)=>placeCard(c,s.vx,s.vy+i*OFF,base+i,hl+(drag&&drag.t===s?' hl-hover':''),seen,!dr&&i===s.cards.length-1?s.job:null,s.id,i<s.cards.length-1));
     if(s.job){
       js.add(s.id);let j=jobEls.get(s.id);
       if(!j){j=document.createElement('div');j.className='job';j.innerHTML='<i></i><span></span>';world.appendChild(j);jobEls.set(s.id,j)}
@@ -2393,11 +2437,8 @@ function render(){
       const jt='translate('+Math.round(s.vx)+'px,'+Math.round(s.vy-23)+'px)';
       if(j._tr!==jt){j.style.transform=jt;j._tr=jt}
       if(j._z!==base){j.style.zIndex=base+50;j._z=base}
-      // Cuatro avances por segundo; la transición CSS los une sin repintar la mesa.
-      const beat=Math.floor(performance.now()/250),fresh=j._job!==s.job||p<j._p;
-      if(fresh||j._beat!==beat){
-        j._beat=beat;j._p=p;j._job=s.job;
-        j.firstChild.style.transition=fresh?'none':'';
+      if(j._job!==s.job||(!busy&&j._beat!==beat)){
+        j._beat=beat;j._job=s.job;
         j.firstChild.style.transform='scaleX('+p.toFixed(3)+')';
       }
       const key=r.id+'-'+s.job.sp+'-'+!!S.known[r.id];
